@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Vault — PlayStation &amp; Movie Collection</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0b1120">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & RESET (100% Offline, Zero Dependencies)
+       ========================================================= */
+    :root {
+      --bg-base: #060a13;
+      --bg-surface: #0d1424;
+      --bg-elevated: #141e33;
+      --bg-glass: rgba(10, 16, 29, 0.90);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* Format Accent Themes */
+      --ps1-accent: #cbd5e1;
+      --ps1-bg: linear-gradient(145deg, #272e3d 0%, #141923 100%);
+
+      --ps2-accent: #60a5fa;
+      --ps2-bg: linear-gradient(145deg, #13285c 0%, #0a132c 100%);
+
+      --ps3-accent: #f87171;
+      --ps3-bg: linear-gradient(145deg, #32141f 0%, #150e16 100%);
+
+      --ps4-accent: #38bdf8;
+      --ps4-bg: linear-gradient(145deg, #004085 0%, #061835 100%);
+
+      --dvd-accent: #fbbf24;
+      --dvd-bg: linear-gradient(145deg, #3f2a08 0%, #1a1205 100%);
+
+      --bluray-accent: #22d3ee;
+      --bluray-bg: linear-gradient(145deg, #08374a 0%, #051825 100%);
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow-card: 0 12px 28px -10px rgba(0, 0, 0, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(0, 112, 209, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 8%, rgba(6, 182, 212, 0.11), transparent 38%),
+        radial-gradient(circle at 50% 100%, rgba(245, 158, 11, 0.06), transparent 45%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.4;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 640px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: 104px;
+    }
+
+    /* =========================================================
+       STICKY HEADER & GLOBAL SEARCH BAR
+       ========================================================= */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 16px 12px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0070d1 0%, #0ea5e9 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 112, 209, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-logo svg {
+      width: 21px;
+      height: 21px;
+      color: #ffffff;
+    }
+
+    .brand-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .brand-subtitle {
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .search-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      width: 18px;
+      height: 18px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 46px;
+      padding: 0 44px 0 42px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: rgba(13, 20, 36, 0.95);
+      color: var(--text-primary);
+      font-size: 0.97rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 7px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .search-clear.visible {
+      display: flex;
+    }
+
+    /* =========================================================
+       MAIN CONTENT & HOME HUB (6 BIG FORMAT CARDS)
+       ========================================================= */
+    .main-content {
+      flex: 1;
+      padding: 18px 16px;
+    }
+
+    .section-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .cat-card {
+      position: relative;
+      border-radius: var(--radius-lg);
+      padding: 18px 16px 18px;
+      min-height: 144px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      color: #ffffff;
+      transition: transform 0.14s ease, border-color 0.2s ease;
+    }
+
+    .cat-card::after {
+      content: "";
+      position: absolute;
+      top: -28%;
+      right: -22%;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      filter: blur(28px);
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .cat-card:active {
+      transform: scale(0.96);
+    }
+
+    .cat-card[data-cat="PS1"] { background: var(--ps1-bg); }
+    .cat-card[data-cat="PS1"]::after { background: var(--ps1-accent); }
+    .cat-card[data-cat="PS1"] .cat-icon-wrap { color: var(--ps1-accent); border-color: rgba(203, 213, 225, 0.35); }
+    .cat-card[data-cat="PS1"] .cat-count { background: rgba(203, 213, 225, 0.18); color: #f1f5f9; }
+
+    .cat-card[data-cat="PS2"] { background: var(--ps2-bg); }
+    .cat-card[data-cat="PS2"]::after { background: var(--ps2-accent); }
+    .cat-card[data-cat="PS2"] .cat-icon-wrap { color: var(--ps2-accent); border-color: rgba(96, 165, 250, 0.42); }
+    .cat-card[data-cat="PS2"] .cat-count { background: rgba(96, 165, 250, 0.2); color: #bfdbfe; }
+
+    .cat-card[data-cat="PS3"] { background: var(--ps3-bg); }
+    .cat-card[data-cat="PS3"]::after { background: var(--ps3-accent); }
+    .cat-card[data-cat="PS3"] .cat-icon-wrap { color: var(--ps3-accent); border-color: rgba(248, 113, 113, 0.42); }
+    .cat-card[data-cat="PS3"] .cat-count { background: rgba(248, 113, 113, 0.2); color: #fecaca; }
+
+    .cat-card[data-cat="PS4"] { background: var(--ps4-bg); }
+    .cat-card[data-cat="PS4"]::after { background: var(--ps4-accent); }
+    .cat-card[data-cat="PS4"] .cat-icon-wrap { color: var(--ps4-accent); border-color: rgba(56, 189, 248, 0.45); }
+    .cat-card[data-cat="PS4"] .cat-count { background: rgba(56, 189, 248, 0.22); color: #bae6fd; }
+
+    .cat-card[data-cat="DVD"] { background: var(--dvd-bg); }
+    .cat-card[data-cat="DVD"]::after { background: var(--dvd-accent); }
+    .cat-card[data-cat="DVD"] .cat-icon-wrap { color: var(--dvd-accent); border-color: rgba(251, 191, 36, 0.42); }
+    .cat-card[data-cat="DVD"] .cat-count { background: rgba(251, 191, 36, 0.2); color: #fef08a; }
+
+    .cat-card[data-cat="Blu-ray"] { background: var(--bluray-bg); }
+    .cat-card[data-cat="Blu-ray"]::after { background: var(--bluray-accent); }
+    .cat-card[data-cat="Blu-ray"] .cat-icon-wrap { color: var(--bluray-accent); border-color: rgba(34, 211, 238, 0.45); }
+    .cat-card[data-cat="Blu-ray"] .cat-count { background: rgba(34, 211, 238, 0.2); color: #a5f3fc; }
+
+    .cat-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cat-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cat-icon-wrap svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .cat-count {
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      min-width: 28px;
+      text-align: center;
+    }
+
+    .cat-bottom {
+      position: relative;
+      z-index: 1;
+      margin-top: 16px;
+    }
+
+    .cat-name {
+      font-size: 1.48rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .cat-sub {
+      font-size: 0.76rem;
+      color: rgba(255, 255, 255, 0.68);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    .hub-hint {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      gap: 10px;
+    }
+
+    /* =========================================================
+       CATEGORY VIEW & SEARCH RESULTS
+       ========================================================= */
+    .view-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .back-btn:active { transform: scale(0.95); }
+
+    .sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sort-btn:active {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .cat-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-radius: var(--radius-lg);
+      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .cat-banner-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .cat-banner-count {
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-card {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .item-card:active {
+      transform: scale(0.985);
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .item-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    /* Format badges */
+    .badge-PS1 { background: rgba(203, 213, 225, 0.16); color: #e2e8f0; border: 1px solid rgba(203, 213, 225, 0.3); }
+    .badge-PS2 { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.35); }
+    .badge-PS3 { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.35); }
+    .badge-PS4 { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-DVD { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
+    .badge-Blu-ray { background: rgba(6, 182, 212, 0.18); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.4); }
+
+    /* Status badges */
+    .status-own { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .status-wishlist { background: rgba(244, 63, 94, 0.18); color: #fda4af; }
+    .status-playing { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+
+    .badge-genre {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .item-year {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .item-notes {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 5px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .search-hl {
+      background: rgba(56, 189, 248, 0.28);
+      color: #e0f2fe;
+      border-radius: 4px;
+      padding: 0 2px;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.4);
+    }
+
+    .item-chevron {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--text-secondary);
+    }
+
+    .empty-state strong {
+      display: block;
+      color: var(--text-primary);
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+
+    /* =========================================================
+       FLOATING ACTION BUTTON (+)
+       ========================================================= */
+    .fab {
+      position: fixed;
+      bottom: 22px;
+      right: 20px;
+      width: 60px;
+      height: 60px;
+      border-radius: 20px;
+      border: none;
+      background: linear-gradient(135deg, #0070d1 0%, #0ea5e9 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 26px rgba(0, 112, 209, 0.55);
+      cursor: pointer;
+      z-index: 35;
+      transition: transform 0.14s ease;
+    }
+
+    @media (min-width: 660px) {
+      .fab {
+        right: calc(50% - 300px);
+      }
+    }
+
+    .fab:active { transform: scale(0.92); }
+
+    /* =========================================================
+       BOTTOM-SHEET MODALS
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(3, 6, 12, 0.8);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 600px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #0e1525;
+      border: 1px solid var(--border-strong);
+      border-radius: 24px 24px 0 0;
+      padding: 20px 18px 28px;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.65);
+      animation: slideUp 0.18s ease-out;
+    }
+
+    @media (min-width: 600px) {
+      .modal-sheet {
+        border-radius: 22px;
+      }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 42px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 0 auto 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      height: 46px;
+      padding: 0 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: #070c17;
+      color: var(--text-primary);
+      font-size: 0.96rem;
+      outline: none;
+    }
+
+    textarea.form-control {
+      height: 82px;
+      padding: 12px 13px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    .form-control:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn {
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      flex: 1;
+      background: linear-gradient(135deg, #0070d1 0%, #0ea5e9 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 112, 209, 0.35);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--border-subtle);
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .settings-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-card {
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .settings-card h4 {
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .settings-card p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #10b981;
+      color: #052e16;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 200;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Sticky Header & Global Search -->
+    <header class="sticky-header">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="2.5"></circle>
+              <path d="M12 3a9 9 0 0 1 9 9"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Vault</div>
+            <div class="brand-subtitle" id="totalCountLabel">0 items in collection</div>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="openSettingsBtn" aria-label="Settings and Backup">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="search-wrapper">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="search" id="globalSearch" class="search-input" placeholder="Search all games &amp; movies..." autocomplete="off" autocorrect="off" spellcheck="false">
+        <button type="button" id="clearSearchBtn" class="search-clear" aria-label="Clear search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Area -->
+    <main class="main-content">
+      <!-- HOME HUB VIEW -->
+      <section id="homeView">
+        <div class="section-label">
+          <span>Select Format</span>
+          <span>Offline Local Storage</span>
+        </div>
+        <div class="hub-grid" id="hubGrid"></div>
+        <div class="hub-hint">
+          <span>Tap any format to browse or add</span>
+          <strong style="color:#ffffff">100% Offline</strong>
+        </div>
+      </section>
+
+      <!-- CATEGORY LIST VIEW -->
+      <section id="categoryView" class="hidden">
+        <div class="view-bar">
+          <button type="button" class="back-btn" id="backToHubBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            Home
+          </button>
+          <button type="button" class="sort-btn" id="sortToggleBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="14" y2="12"></line>
+              <line x1="4" y1="18" x2="8" y2="18"></line>
+            </svg>
+            <span id="sortLabel">A–Z</span>
+          </button>
+        </div>
+
+        <div class="cat-banner" id="catBanner">
+          <div class="cat-banner-title" id="catBannerTitle">PS1</div>
+          <div class="cat-banner-count" id="catBannerCount">0 items</div>
+        </div>
+
+        <div class="item-list" id="categoryItemList"></div>
+      </section>
+
+      <!-- GLOBAL SEARCH RESULTS VIEW -->
+      <section id="searchView" class="hidden">
+        <div class="section-label">
+          <span id="searchResultsTitle">Search Results</span>
+          <span id="searchResultsCount">0 matches</span>
+        </div>
+        <div class="item-list" id="searchResultsList"></div>
+      </section>
+    </main>
+
+    <!-- Floating Action Button (+) -->
+    <button type="button" class="fab" id="fabAddBtn" aria-label="Add new item">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Add / Edit Item Modal -->
+  <div class="modal-backdrop" id="itemModal">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h3 class="modal-title" id="itemModalTitle">Add Item</h3>
+        <button type="button" class="icon-btn" id="closeItemModalBtn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="itemForm">
+        <input type="hidden" id="itemId">
+        <div class="form-group">
+          <label class="form-label" for="itemTitle">Title *</label>
+          <input type="text" id="itemTitle" class="form-control" placeholder="e.g., Metal Gear Solid or Blade Runner" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="itemCategory">Format</label>
+            <select id="itemCategory" class="form-control">
+              <option value="PS1">PS1</option>
+              <option value="PS2">PS2</option>
+              <option value="PS3">PS3</option>
+              <option value="PS4">PS4</option>
+              <option value="DVD">DVD</option>
+              <option value="Blu-ray">Blu-ray</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="itemStatus">Status</label>
+            <select id="itemStatus" class="form-control">
+              <option value="Own">Own</option>
+              <option value="Playing/Watching">Playing/Watching</option>
+              <option value="Wishlist">Wishlist</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="itemGenre">Genre (optional)</label>
+            <input type="text" id="itemGenre" class="form-control" placeholder="e.g., Sci-Fi, RPG">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="itemYear">Release Year (optional)</label>
+            <input type="number" id="itemYear" class="form-control" placeholder="e.g., 1998" min="1950" max="2035">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="itemNotes">Notes / Edition (optional)</label>
+          <textarea id="itemNotes" class="form-control" placeholder="Steelbook, Black Label, Shelf B2..."></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-danger hidden" id="deleteItemBtn">Delete</button>
+          <button type="submit" class="btn btn-primary" id="saveItemBtn">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings / Backup Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h3 class="modal-title">Backup &amp; Data</h3>
+        <button type="button" class="icon-btn" id="closeSettingsModalBtn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="settings-stack">
+        <div class="settings-card">
+          <h4>Export Collection Backup</h4>
+          <p>Download your entire collection as a single <code>.json</code> file to keep safe or transfer to another device.</p>
+          <button type="button" class="btn btn-primary" style="width:100%" id="exportBtn">Export JSON Backup</button>
+        </div>
+
+        <div class="settings-card">
+          <h4>Import Backup</h4>
+          <p>Restore from a previously exported <code>.json</code> backup file. This replaces the current list.</p>
+          <input type="file" id="importFileInput" accept=".json,application/json" class="hidden">
+          <button type="button" class="btn btn-secondary" style="width:100%" id="importBtn">Import JSON File</button>
+        </div>
+
+        <div class="settings-card">
+          <h4>Reset / Sample Data</h4>
+          <p>Clear all items to start completely fresh, or reload the starter sample collection.</p>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-danger" style="flex:1" id="clearAllBtn">Clear All</button>
+            <button type="button" class="btn btn-secondary" style="flex:1" id="restoreSamplesBtn">Load Samples</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Message -->
+  <div class="toast" id="toast">Saved!</div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      "use strict";
+
+      const STORAGE_KEY = "vault_collection_items_v2";
+      const INIT_FLAG_KEY = "vault_collection_initialized_v2";
+
+      const CATEGORIES = [
+        {
+          id: "PS1",
+          label: "PS1",
+          sub: "PlayStation Classic",
+          bannerBg: "linear-gradient(145deg, #272e3d 0%, #141923 100%)",
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2"/></svg>'
+        },
+        {
+          id: "PS2",
+          label: "PS2",
+          sub: "Midnight Era",
+          bannerBg: "linear-gradient(145deg, #13285c 0%, #0a132c 100%)",
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><line x1="7" y1="12" x2="11" y2="12"/><line x1="9" y1="10" x2="9" y2="14"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>'
+        },
+        {
+          id: "PS3",
+          label: "PS3",
+          sub: "Blu-ray Gaming",
+          bannerBg: "linear-gradient(145deg, #32141f 0%, #150e16 100%)",
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4m-2-2v4m7-2h.01M18 10h.01"/><rect x="2" y="6" width="20" height="12" rx="6"/></svg>'
+        },
+        {
+          id: "PS4",
+          label: "PS4",
+          sub: "Modern Classics",
+          bannerBg: "linear-gradient(145deg, #004085 0%, #061835 100%)",
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 21 8 21 16 12 21 3 16 3 8 12 3"/><polyline points="3.3 8 12 13 20.7 8"/><line x1="12" y1="21" x2="12" y2="13"/></svg>'
+        },
+        {
+          id: "DVD",
+          label: "DVD",
+          sub: "Cinema Archive",
+          bannerBg: "linear-gradient(145deg, #3f2a08 0%, #1a1205 100%)",
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="2" y1="12" x2="22" y2="12"/></svg>'
+        },
+        {
+          id: "Blu-ray",
+          label: "Blu-ray",
+          sub: "High Definition",
+          bannerBg: "linear-gradient(145deg, #08374a 0%, #051825 100%)",
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>'
+        }
+      ];
+
+      const SAMPLE_ITEMS = [
+        { id: "sample_1", title: "Metal Gear Solid", category: "PS1", status: "Own", genre: "Stealth Action", year: "1998", notes: "Black label, both discs", createdAt: 1700000001 },
+        { id: "sample_2", title: "Shadow of the Colossus", category: "PS2", status: "Own", genre: "Action-Adventure", year: "2005", notes: "Cardboard sleeve edition", createdAt: 1700000002 },
+        { id: "sample_3", title: "The Last of Us", category: "PS3", status: "Own", genre: "Survival Action", year: "2013", notes: "Complete with manual", createdAt: 1700000003 },
+        { id: "sample_4", title: "Bloodborne", category: "PS4", status: "Playing/Watching", genre: "Action RPG", year: "2015", notes: "Game of the Year Edition", createdAt: 1700000004 },
+        { id: "sample_5", title: "God of War", category: "PS4", status: "Own", genre: "Action-Adventure", year: "2018", notes: "PlayStation Hits", createdAt: 1700000005 },
+        { id: "sample_6", title: "The Lord of the Rings: Fellowship", category: "DVD", status: "Own", genre: "Fantasy", year: "2001", notes: "Extended Edition box set", createdAt: 1700000006 },
+        { id: "sample_7", title: "Blade Runner 2049", category: "Blu-ray", status: "Own", genre: "Sci-Fi", year: "2017", notes: "Steelbook Edition", createdAt: 1700000007 },
+        { id: "sample_8", title: "Interstellar", category: "Blu-ray", status: "Wishlist", genre: "Sci-Fi", year: "2014", notes: "4K / Blu-ray combo pack", createdAt: 1700000008 }
+      ];
+
+      // Safe DOM getter
+      const byId = function (id) { return document.getElementById(id); };
+
+      const totalCountLabel = byId("totalCountLabel");
+      const globalSearch = byId("globalSearch");
+      const clearSearchBtn = byId("clearSearchBtn");
+      const homeView = byId("homeView");
+      const hubGrid = byId("hubGrid");
+      const categoryView = byId("categoryView");
+      const catBanner = byId("catBanner");
+      const catBannerTitle = byId("catBannerTitle");
+      const catBannerCount = byId("catBannerCount");
+      const categoryItemList = byId("categoryItemList");
+      const sortToggleBtn = byId("sortToggleBtn");
+      const sortLabel = byId("sortLabel");
+      const backToHubBtn = byId("backToHubBtn");
+      const searchView = byId("searchView");
+      const searchResultsTitle = byId("searchResultsTitle");
+      const searchResultsCount = byId("searchResultsCount");
+      const searchResultsList = byId("searchResultsList");
+      const fabAddBtn = byId("fabAddBtn");
+
+      // Item Modal
+      const itemModal = byId("itemModal");
+      const itemModalTitle = byId("itemModalTitle");
+      const itemForm = byId("itemForm");
+      const itemIdInput = byId("itemId");
+      const itemTitleInput = byId("itemTitle");
+      const itemCategoryInput = byId("itemCategory");
+      const itemStatusInput = byId("itemStatus");
+      const itemGenreInput = byId("itemGenre");
+      const itemYearInput = byId("itemYear");
+      const itemNotesInput = byId("itemNotes");
+      const deleteItemBtn = byId("deleteItemBtn");
+      const closeItemModalBtn = byId("closeItemModalBtn");
+
+      // Settings Modal
+      const settingsModal = byId("settingsModal");
+      const openSettingsBtn = byId("openSettingsBtn");
+      const closeSettingsModalBtn = byId("closeSettingsModalBtn");
+      const exportBtn = byId("exportBtn");
+      const importBtn = byId("importBtn");
+      const importFileInput = byId("importFileInput");
+      const clearAllBtn = byId("clearAllBtn");
+      const restoreSamplesBtn = byId("restoreSamplesBtn");
+      const toastEl = byId("toast");
+
+      let currentCategory = null;
+      let sortMode = "az";
+      let deleteConfirmArmed = false;
+      let toastTimer = null;
+
+      // Defensive storage helpers
+      function safeGetStorage(key) {
+        try {
+          return window.localStorage ? window.localStorage.getItem(key) : null;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function safeSetStorage(key, val) {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(key, val);
+          }
+        } catch (err) {
+          // Ignore quota or restricted storage errors so UI stays functional
+        }
+      }
+
+      function loadItems() {
+        try {
+          const initialized = safeGetStorage(INIT_FLAG_KEY);
+          const raw = safeGetStorage(STORAGE_KEY);
+
+          if (!initialized && raw === null) {
+            safeSetStorage(INIT_FLAG_KEY, "1");
+            safeSetStorage(STORAGE_KEY, JSON.stringify(SAMPLE_ITEMS));
+            return SAMPLE_ITEMS.slice();
+          }
+
+          if (!raw) {
+            return [];
+          }
+
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          return SAMPLE_ITEMS.slice();
+        }
+      }
+
+      let items = loadItems();
+
+      function saveItems() {
+        safeSetStorage(INIT_FLAG_KEY, "1");
+        safeSetStorage(STORAGE_KEY, JSON.stringify(items));
+        render();
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+        }
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove("show");
+        }, 2000);
+      }
+
+      function escapeHtml(str) {
+        return String(str === null || str === undefined ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function escapeRegExp(str) {
+        return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+
+      function highlightText(text, tokens) {
+        const safe = escapeHtml(text);
+        if (!tokens || tokens.length === 0) {
+          return safe;
+        }
+        const cleaned = [];
+        for (let i = 0; i < tokens.length; i++) {
+          const t = tokens[i];
+          if (t && cleaned.indexOf(t) === -1) {
+            cleaned.push(escapeRegExp(t));
+          }
+        }
+        if (cleaned.length === 0) {
+          return safe;
+        }
+        cleaned.sort(function (a, b) { return b.length - a.length; });
+        try {
+          const regex = new RegExp("(" + cleaned.join("|") + ")", "gi");
+          return safe.replace(regex, '<mark class="search-hl">$1</mark>');
+        } catch (err) {
+          return safe;
+        }
+      }
+
+      function getStatusBadgeClass(status) {
+        const s = String(status || "Own").toLowerCase();
+        if (s.indexOf("wish") !== -1) return "status-wishlist";
+        if (s.indexOf("play") !== -1 || s.indexOf("watch") !== -1) return "status-playing";
+        return "status-own";
+      }
+
+      function buildItemCardHtml(item, showFormatBadge, tokens) {
+        const statusVal = item.status || "Own";
+        const statusClass = getStatusBadgeClass(statusVal);
+        const catBadge = showFormatBadge
+          ? '<span class="badge badge-' + escapeHtml(item.category) + '">' + highlightText(item.category, tokens) + '</span>'
+          : "";
+        const statusBadge = '<span class="badge ' + statusClass + '">' + highlightText(statusVal, tokens) + '</span>';
+        const genreBadge = item.genre
+          ? '<span class="badge badge-genre">' + highlightText(item.genre, tokens) + '</span>'
+          : "";
+        const yearHtml = item.year
+          ? '<span class="item-year">' + highlightText(item.year, tokens) + '</span>'
+          : "";
+        const notesHtml = item.notes
+          ? '<div class="item-notes">' + highlightText(item.notes, tokens) + '</div>'
+          : "";
+
+        return (
+          '<button type="button" class="item-card" data-id="' + escapeHtml(item.id) + '">' +
+            '<div class="item-main">' +
+              '<div class="item-title">' + highlightText(item.title, tokens) + '</div>' +
+              '<div class="item-meta">' +
+                catBadge + statusBadge + genreBadge + yearHtml +
+              '</div>' +
+              notesHtml +
+            '</div>' +
+            '<svg class="item-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+              '<polyline points="9 18 15 12 9 6"></polyline>' +
+            '</svg>' +
+          '</button>'
+        );
+      }
+
+      function bindItemCards(container) {
+        const cards = container.querySelectorAll(".item-card");
+        cards.forEach(function (card) {
+          card.addEventListener("click", function () {
+            const id = card.getAttribute("data-id");
+            const found = items.find(function (it) { return it.id === id; });
+            if (found) {
+              openItemModal(found);
+            }
+          });
+        });
+      }
+
+      function renderHub() {
+        const html = CATEGORIES.map(function (cat) {
+          const count = items.filter(function (i) { return i.category === cat.id; }).length;
+          return (
+            '<button type="button" class="cat-card" data-cat="' + escapeHtml(cat.id) + '">' +
+              '<div class="cat-top">' +
+                '<div class="cat-icon-wrap">' + cat.icon + '</div>' +
+                '<div class="cat-count">' + count + '</div>' +
+              '</div>' +
+              '<div class="cat-bottom">' +
+                '<div class="cat-name">' + escapeHtml(cat.label) + '</div>' +
+                '<div class="cat-sub">' + escapeHtml(cat.sub) + '</div>' +
+              '</div>' +
+            '</button>'
+          );
+        }).join("");
+
+        hubGrid.innerHTML = html;
+
+        const cards = hubGrid.querySelectorAll(".cat-card");
+        cards.forEach(function (card) {
+          card.addEventListener("click", function () {
+            currentCategory = card.getAttribute("data-cat");
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        });
+      }
+
+      function renderCategory(catId) {
+        const catObj = CATEGORIES.find(function (c) { return c.id === catId; });
+        if (!catObj) {
+          currentCategory = null;
+          render();
+          return;
+        }
+
+        const filtered = items.filter(function (i) { return i.category === catId; });
+        if (sortMode === "az") {
+          filtered.sort(function (a, b) {
+            return String(a.title).localeCompare(String(b.title));
+          });
+          sortLabel.textContent = "A–Z";
+        } else {
+          filtered.sort(function (a, b) {
+            return (b.createdAt || 0) - (a.createdAt || 0);
+          });
+          sortLabel.textContent = "Recent";
+        }
+
+        catBanner.style.background = catObj.bannerBg;
+        catBannerTitle.textContent = catObj.label;
+        catBannerCount.textContent = filtered.length + (filtered.length === 1 ? " item" : " items");
+
+        if (filtered.length === 0) {
+          categoryItemList.innerHTML =
+            '<div class="empty-state">' +
+              '<strong>No ' + escapeHtml(catObj.label) + ' items yet</strong>' +
+              'Tap the blue + button below to add your first one.' +
+            '</div>';
+          return;
+        }
+
+        categoryItemList.innerHTML = filtered.map(function (item) {
+          return buildItemCardHtml(item, false, []);
+        }).join("");
+        bindItemCards(categoryItemList);
+      }
+
+      function renderSearch(rawQuery) {
+        const tokens = rawQuery.toLowerCase().split(/\s+/).filter(Boolean);
+        const matches = items.filter(function (item) {
+          const hay = [
+            item.title,
+            item.category,
+            item.genre || "",
+            item.year || "",
+            item.status || "",
+            item.notes || ""
+          ].join(" ").toLowerCase();
+
+          return tokens.every(function (tok) {
+            return hay.indexOf(tok) !== -1;
+          });
+        }).sort(function (a, b) {
+          return String(a.title).localeCompare(String(b.title));
+        });
+
+        searchResultsTitle.textContent = 'Results for "' + rawQuery + '"';
+        searchResultsCount.textContent = matches.length + (matches.length === 1 ? " match" : " matches");
+
+        if (matches.length === 0) {
+          searchResultsList.innerHTML =
+            '<div class="empty-state">' +
+              '<strong>Not in your collection yet</strong>' +
+              'Nothing matched "' + escapeHtml(rawQuery) + '". Tap + to add it!' +
+            '</div>';
+          return;
+        }
+
+        searchResultsList.innerHTML = matches.map(function (item) {
+          return buildItemCardHtml(item, true, tokens);
+        }).join("");
+        bindItemCards(searchResultsList);
+      }
+
+      function render() {
+        const total = items.length;
+        totalCountLabel.textContent = total + (total === 1 ? " item in collection" : " items in collection");
+
+        const query = globalSearch.value.trim();
+        if (query.length > 0) {
+          clearSearchBtn.classList.add("visible");
+          homeView.classList.add("hidden");
+          categoryView.classList.add("hidden");
+          searchView.classList.remove("hidden");
+          renderSearch(query);
+          return;
+        }
+
+        clearSearchBtn.classList.remove("visible");
+        searchView.classList.add("hidden");
+
+        if (currentCategory) {
+          homeView.classList.add("hidden");
+          categoryView.classList.remove("hidden");
+          renderCategory(currentCategory);
+        } else {
+          categoryView.classList.add("hidden");
+          homeView.classList.remove("hidden");
+          renderHub();
+        }
+      }
+
+      // Modal Controls
+      function openItemModal(item) {
+        deleteConfirmArmed = false;
+        deleteItemBtn.textContent = "Delete";
+
+        if (item) {
+          itemModalTitle.textContent = "Edit Item";
+          itemIdInput.value = item.id;
+          itemTitleInput.value = item.title || "";
+          itemCategoryInput.value = item.category || "PS4";
+          itemStatusInput.value = item.status || "Own";
+          itemGenreInput.value = item.genre || "";
+          itemYearInput.value = item.year || "";
+          itemNotesInput.value = item.notes || "";
+          deleteItemBtn.classList.remove("hidden");
+        } else {
+          itemModalTitle.textContent = "Add to Collection";
+          itemIdInput.value = "";
+          itemTitleInput.value = globalSearch.value.trim();
+          itemCategoryInput.value = currentCategory || "PS4";
+          itemStatusInput.value = "Own";
+          itemGenreInput.value = "";
+          itemYearInput.value = "";
+          itemNotesInput.value = "";
+          deleteItemBtn.classList.add("hidden");
+        }
+
+        itemModal.classList.add("open");
+        setTimeout(function () {
+          itemTitleInput.focus();
+        }, 80);
+      }
+
+      function closeItemModal() {
+        itemModal.classList.remove("open");
+      }
+
+      // Event Listeners
+      globalSearch.addEventListener("input", render);
+
+      clearSearchBtn.addEventListener("click", function () {
+        globalSearch.value = "";
+        globalSearch.focus();
+        render();
+      });
+
+      backToHubBtn.addEventListener("click", function () {
+        currentCategory = null;
+        render();
+      });
+
+      sortToggleBtn.addEventListener("click", function () {
+        sortMode = sortMode === "az" ? "recent" : "az";
+        render();
+      });
+
+      fabAddBtn.addEventListener("click", function () {
+        openItemModal(null);
+      });
+
+      closeItemModalBtn.addEventListener("click", closeItemModal);
+      itemModal.addEventListener("click", function (e) {
+        if (e.target === itemModal) {
+          closeItemModal();
+        }
+      });
+
+      itemForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const title = itemTitleInput.value.trim();
+        if (!title) return;
+
+        const id = itemIdInput.value;
+        const payload = {
+          id: id || ("item_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+          title: title,
+          category: itemCategoryInput.value,
+          status: itemStatusInput.value,
+          genre: itemGenreInput.value.trim(),
+          year: itemYearInput.value.trim(),
+          notes: itemNotesInput.value.trim(),
+          createdAt: Date.now()
+        };
+
+        if (id) {
+          const idx = items.findIndex(function (it) { return it.id === id; });
+          if (idx !== -1) {
+            payload.createdAt = items[idx].createdAt || Date.now();
+            items[idx] = payload;
+          }
+          showToast("Updated!");
+        } else {
+          items.push(payload);
+          showToast("Added to " + payload.category);
+        }
+
+        saveItems();
+        closeItemModal();
+      });
+
+      deleteItemBtn.addEventListener("click", function () {
+        if (!deleteConfirmArmed) {
+          deleteConfirmArmed = true;
+          deleteItemBtn.textContent = "Confirm?";
+          return;
+        }
+        const id = itemIdInput.value;
+        items = items.filter(function (it) { return it.id !== id; });
+        saveItems();
+        closeItemModal();
+        showToast("Deleted");
+      });
+
+      // Settings Modal
+      openSettingsBtn.addEventListener("click", function () {
+        settingsModal.classList.add("open");
+      });
+
+      closeSettingsModalBtn.addEventListener("click", function () {
+        settingsModal.classList.remove("open");
+      });
+
+      settingsModal.addEventListener("click", function (e) {
+        if (e.target === settingsModal) {
+          settingsModal.classList.remove("open");
+        }
+      });
+
+      exportBtn.addEventListener("click", function () {
+        try {
+          const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "vault-collection-" + new Date().toISOString().slice(0, 10) + ".json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast("Backup exported!");
+        } catch (err) {
+          showToast("Export failed");
+        }
+      });
+
+      importBtn.addEventListener("click", function () {
+        importFileInput.click();
+      });
+
+      importFileInput.addEventListener("change", function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (!Array.isArray(imported)) {
+              throw new Error("Invalid format");
+            }
+            items = imported;
+            saveItems();
+            settingsModal.classList.remove("open");
+            showToast("Imported " + items.length + " items!");
+          } catch (err) {
+            showToast("Invalid JSON file");
+          }
+        };
+        reader.readAsText(file);
+        importFileInput.value = "";
+      });
+
+      clearAllBtn.addEventListener("click", function () {
+        if (clearAllBtn.getAttribute("data-armed") !== "1") {
+          clearAllBtn.setAttribute("data-armed", "1");
+          clearAllBtn.textContent = "Tap again to clear";
+          setTimeout(function () {
+            clearAllBtn.setAttribute("data-armed", "0");
+            clearAllBtn.textContent = "Clear All";
+          }, 3000);
+          return;
+        }
+        items = [];
+        saveItems();
+        clearAllBtn.setAttribute("data-armed", "0");
+        clearAllBtn.textContent = "Clear All";
+        settingsModal.classList.remove("open");
+        showToast("Collection cleared");
+      });
+
+      restoreSamplesBtn.addEventListener("click", function () {
+        items = SAMPLE_ITEMS.slice();
+        saveItems();
+        settingsModal.classList.remove("open");
+        showToast("Sample items loaded");
+      });
+
+      // Initial render (always runs immediately)
+      render();
+    });
+  </script>
+</body>
+</html>
